@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Venture Home — Tilt-Mount Array Configurator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --vh-dark:#231F20;
+    --vh-cream:#F3F3EA;
+    --vh-yellow:#F7FF96;
+    --vh-mint:#7AEFB1;
+    --vh-mint-deep:#4FCE8C;
+    --vh-sage:#B1C3BD;
+    --white:#FFFFFF;
+    --red:#C0392B;
+    --red-bg:#FBE1DE;
+    --amber-text:#6B5A00;
+    --gray-text:#6A6F73;
+    --radius:14px;
+    --shadow:0 2px 8px rgba(35,31,32,0.08), 0 1px 3px rgba(35,31,32,0.06);
+    --font-display:'Baloo 2', 'Arial Rounded MT Bold', Arial, sans-serif;
+    --font-body:'Inter', Arial, Helvetica, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--vh-cream); color:var(--vh-dark);
+    font-family: var(--font-body);
+    font-size:14px; line-height:1.5;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 20px 60px; }
+
+  header.app-header{
+    background:var(--vh-dark); color:var(--vh-cream); padding:22px 26px; margin:0 0 22px;
+    display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;
+    border-bottom:4px solid var(--vh-mint);
+  }
+  header.app-header .brand-lockup{ display:flex; align-items:center; gap:14px; }
+  header.app-header img.logo{ height:28px; display:block; }
+  header.app-header .tagline{ font-size:12.5px; color:var(--vh-sage); font-family:var(--font-body); }
+  header.app-header .app-name{
+    font-family:var(--font-display); font-weight:700; font-size:15px; color:var(--vh-mint);
+    letter-spacing:.2px; border-left:1px solid #45403f; padding-left:14px;
+  }
+
+  .panel{
+    background:var(--white); border:1px solid #E4E1D6; border-radius:var(--radius);
+    padding:20px 22px; margin-bottom:18px; box-shadow:var(--shadow);
+  }
+  .panel h2{
+    margin:0 0 14px; font-family:var(--font-display); font-weight:700; font-size:15px;
+    letter-spacing:.2px; color:var(--vh-dark); border-bottom:2px solid var(--vh-yellow); padding-bottom:9px;
+  }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:14px; }
+
+  label{ display:block; font-size:11.5px; font-weight:600; color:var(--gray-text); margin-bottom:4px; text-transform:uppercase; letter-spacing:.3px; }
+  input[type=text], input[type=number], input[type=date], select{
+    width:100%; padding:9px 10px; border:1.5px solid var(--vh-sage); border-radius:8px;
+    font-size:13.5px; font-family:var(--font-body); background:white; color:var(--vh-dark);
+  }
+  input:focus, select:focus{ outline:2px solid var(--vh-mint-deep); outline-offset:1px; border-color:var(--vh-mint-deep); }
+
+  .note{
+    background:var(--vh-yellow); border-left:6px solid var(--vh-dark); border-radius:10px;
+    padding:16px 18px; font-size:14px; color:#3A3600; margin-bottom:20px; box-shadow:var(--shadow);
+  }
+  .note .note-eyebrow{
+    display:block; font-family:var(--font-display); font-weight:700; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:.6px; color:var(--vh-dark); margin-bottom:5px;
+  }
+  .note strong{ color:var(--vh-dark); }
+
+  .financier-row{ display:flex; gap:22px; align-items:center; flex-wrap:wrap; }
+  .financier-row label.radio{ display:flex; align-items:center; gap:7px; font-weight:600; color:var(--vh-dark); font-size:13.5px; text-transform:none; }
+  .financier-row input[type=radio]{ width:16px; height:16px; accent-color:var(--vh-mint-deep); }
+  .financier-hint{ font-size:12px; color:var(--gray-text); margin-top:8px; }
+
+  .array-card{
+    border:1.5px solid #E4E1D6; border-radius:var(--radius); padding:18px 20px;
+    margin-bottom:14px; position:relative; background:#FEFEFC;
+  }
+  .array-card .array-title{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .array-card .array-title h3{ margin:0; font-family:var(--font-display); font-weight:600; font-size:15px; color:var(--vh-dark); }
+  .remove-btn{
+    background:none; border:none; color:var(--red); font-size:12px; font-weight:700; cursor:pointer;
+    padding:5px 9px; border-radius:20px;
+  }
+  .remove-btn:hover{ background:var(--red-bg); }
+
+  .result-row{
+    margin-top:12px; padding-top:12px; border-top:1px dashed var(--vh-sage);
+    display:flex; flex-wrap:wrap; gap:9px; align-items:center; font-size:12.5px;
+  }
+  .badge{
+    display:inline-block; padding:5px 12px; border-radius:20px; font-weight:700; font-size:11.5px;
+    letter-spacing:.2px; font-family:var(--font-display);
+  }
+  .badge.pass{ background:var(--vh-mint); color:#0E3B26; }
+  .badge.warn{ background:var(--vh-yellow); color:var(--amber-text); }
+  .badge.fail{ background:var(--red); color:white; }
+  .result-detail{ color:#3A4150; }
+  .result-detail b{ color:var(--vh-dark); }
+
+  .pill-btn{
+    border:none; border-radius:999px; padding:11px 20px; font-size:13.5px; font-weight:700;
+    cursor:pointer; font-family:var(--font-display); letter-spacing:.2px;
+  }
+  .pill-btn.primary{ background:var(--vh-mint); color:#0E3B26; }
+  .pill-btn.primary:hover{ background:var(--vh-mint-deep); color:white; }
+  .pill-btn.dark{ background:var(--vh-dark); color:var(--vh-mint); }
+  .pill-btn.dark:hover{ background:#3a3435; }
+  .pill-btn.yellow{ background:var(--vh-yellow); color:var(--vh-dark); }
+  .pill-btn.yellow:hover{ background:#eef27a; }
+  .pill-btn.outline{ background:white; color:var(--vh-dark); border:1.5px solid var(--vh-sage); }
+  .pill-btn.outline:hover{ background:var(--vh-cream); }
+
+  .actions-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
+
+  table.bom{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.bom th{
+    background:var(--vh-dark); color:var(--vh-mint); text-align:left; padding:9px 11px; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:.4px; font-family:var(--font-display);
+  }
+  table.bom td{ padding:9px 11px; border-bottom:1px solid #E4E1D6; }
+  table.bom tr:nth-child(even) td{ background:#FAFAF6; }
+  table.bom tfoot td{ font-weight:700; background:var(--vh-cream); border-top:2px solid var(--vh-dark); font-family:var(--font-display); }
+
+  .bom-note{ font-size:11.5px; color:var(--gray-text); margin-top:10px; }
+  .bom-subhead{
+    font-family:var(--font-display); font-weight:700; font-size:13px; color:var(--vh-dark);
+    margin:0 0 8px; text-transform:uppercase; letter-spacing:.3px;
+  }
+  td.array-name-cell{ font-weight:700; color:var(--vh-dark); }
+
+  #printArea{ display:none; }
+
+  @media print{
+    body *{ visibility:hidden; }
+    #printArea, #printArea *{ visibility:visible; }
+    #printArea{ display:block; position:absolute; top:0; left:0; width:100%; }
+    .no-print{ display:none !important; }
+  }
+  .print-title{ color:var(--vh-dark); font-size:20px; margin:0 0 2px; font-family:var(--font-display); }
+  .print-sub{ color:#555; font-size:11.5px; margin:0 0 14px; }
+  .print-project-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px; font-size:12px; }
+  .print-project-grid div b{ display:block; color:var(--gray-text); font-size:10px; text-transform:uppercase; }
+  table.report{ width:100%; border-collapse:collapse; font-size:11px; margin-bottom:18px; }
+  table.report th{ background:var(--vh-dark); color:var(--vh-mint); padding:6px 7px; text-align:left; }
+  table.report td{ padding:6px 7px; border-bottom:1px solid #ddd; }
+  table.report tr:nth-child(even) td{ background:#F7F8FA; }
+  .dq-flag{ color:var(--red); font-weight:700; }
+  .footnote{ font-size:10px; color:#555; margin-top:6px; }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="brand-lockup">
+      <img class="logo" alt="Venture Home" src="data:image/png;base64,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">
+      <span class="app-name">Tilt-Mount Configurator</span>
+    </div>
+    <span class="tagline">SnapNrack Ultra Rail Tilt-Mount &amp; Standoff/Flush-Mount BOM tool</span>
+  </header>
+
+<div class="wrap">
+
+  <!-- PROJECT INFO -->
+  <section class="panel">
+    <h2>Project Info</h2>
+    <div class="grid">
+      <div>
+        <label for="projName">Project Name</label>
+        <input type="text" id="projName" placeholder="e.g. Smith Residence">
+      </div>
+      <div>
+        <label for="projAddress">Address</label>
+        <input type="text" id="projAddress" placeholder="Street, City, State">
+      </div>
+      <div>
+        <label for="projDesigner">Designer</label>
+        <input type="text" id="projDesigner" placeholder="Your name">
+      </div>
+      <div>
+        <label for="projDate">Date</label>
+        <input type="date" id="projDate">
+      </div>
+    </div>
+  </section>
+
+  <!-- FINANCIER -->
+  <section class="panel">
+    <h2>Financier</h2>
+    <div class="financier-row">
+      <label class="radio"><input type="radio" name="financier" value="IGS" checked> IGS</label>
+      <label class="radio"><input type="radio" name="financier" value="Other"> All Other Financiers</label>
+    </div>
+    <div class="financier-hint">IGS requires a minimum 10° net array tilt (Tilt-Up Activation Pitch). All Other Financiers require only 5°. Arrays that fall below the selected financier's minimum are flagged as disqualified below.</div>
+  </section>
+
+  <div class="note">
+    <span class="note-eyebrow">⚠ Dual-Tilt Roofs</span>
+    <strong>East/west (or other) split arrays:</strong> enter each direction as its own separate array below — don't try to combine them into one card.
+  </div>
+
+  <!-- ARRAYS -->
+  <section class="panel">
+    <h2>Arrays</h2>
+    <div id="arraysContainer"></div>
+    <button class="pill-btn primary no-print" onclick="addArray()">+ Add Array</button>
+  </section>
+
+  <!-- BOM -->
+  <section class="panel">
+    <h2>Bill of Materials (all arrays combined)</h2>
+    <div id="bomContainer"></div>
+    <div class="bom-note">
+      4 legs per module (2 front, 2 rear — no sharing between modules). OmniShield is required at every Tilt Kit standoff (1 per leg) and optional at Standoff/Flush Mount standoffs (chemical flashing, low-slope use only — shown as a separate optional line). Attachment spacing for Standoff/Flush Mount rows is project-specific (48"/72" standard reference spans) — confirm via the SnapNrack Ultra Rail Installation Manual and the project's Structural Engineering Report.
+    </div>
+  </section>
+
+  <!-- ACTIONS -->
+  <section class="panel no-print">
+    <h2>Save &amp; Export</h2>
+    <div class="actions-row">
+      <button class="pill-btn dark" onclick="saveProject()">Save Project (.json)</button>
+      <button class="pill-btn outline" onclick="document.getElementById('loadFile').click()">Load Project</button>
+      <input type="file" id="loadFile" accept=".json" style="display:none" onchange="loadProject(event)">
+      <button class="pill-btn yellow" onclick="printReport()">Generate Report (Print / Save as PDF)</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- PRINT-ONLY REPORT VIEW -->
+<div id="printArea"></div>
+
+<script>
+let arrayIdCounter = 0;
+let arrays = [];
+
+const DIR_CENTER = { North:0, East:90, South:180, West:270 }; // used only to migrate very old saves
+
+function angleDiff(a, b){
+  let d = Math.abs(a - b) % 360;
+  if (d > 180) d = 360 - d;
+  return d; // 0-180
+}
+
+function newArray(){
+  arrayIdCounter += 1;
+  return {
+    id: arrayIdCounter,
+    label: "Array " + arrayIdCounter,
+    roofPitch: 5,
+    roofAzValue: 180,
+    panelAzValue: 180,
+    orientation: "Landscape",
+    moduleCount: 20
+  };
+}
+
+function addArray(){
+  arrays.push(newArray());
+  render();
+}
+function removeArray(id){
+  arrays = arrays.filter(a => a.id !== id);
+  render();
+}
+function updateArray(id, field, value){
+  const a = arrays.find(a => a.id === id);
+  if(!a) return;
+  if (field === "roofPitch" || field === "moduleCount"){
+    a[field] = Number(value);
+  } else if (field === "roofAzValue" || field === "panelAzValue"){
+    let v = Math.round(Number(value)) % 360;
+    if (v < 0) v += 360;
+    a[field] = v;
+  } else {
+    a[field] = value;
+  }
+  render();
+}
+
+function getFinancier(){
+  const el = document.querySelector('input[name="financier"]:checked');
+  return el ? el.value : "IGS";
+}
+
+function legsForOrientation(orientation){
+  const isLandscape = orientation === "Landscape";
+  const front = isLandscape ? {sku:"242-10019", len:5.5} : {sku:"242-10020", len:10};
+  const rear  = isLandscape ? {sku:"242-10021", len:14}  : {sku:"242-10022", len:23};
+  const spacing = isLandscape ? 32 : 48;
+  return { front, rear, spacing };
+}
+
+// Core engineering logic — mirrors the Tilt-Mount Engineering Matrix workbook / PDFs
+function computeArray(a){
+  const financier = getFinancier();
+  const threshold = financier === "IGS" ? 10 : 5;
+
+  if (a.roofPitch < 0 || a.roofPitch > 15){
+    return { status:"fail", statusLabel:"OUT OF RANGE",
+      note:"Roof pitch outside the standard 0°–15° engineering matrix — needs manual engineering review." };
+  }
+
+  let relation;
+  let diff = null;
+  if (a.roofPitch === 0){
+    relation = "Flat";
+  } else {
+    diff = angleDiff(a.roofAzValue, a.panelAzValue);
+    if (diff <= 45) relation = "Same as Roof";
+    else if (diff >= 135) relation = "Opposite Roof";
+    else relation = "Perpendicular";
+  }
+
+  // Perpendicular: panel-facing azimuth is roughly 90° from the roof's fall line azimuth, so the
+  // roof's pitch doesn't add to or subtract from the kit's own tilt. Always a fixed 15° kit tilt.
+  if (relation === "Perpendicular"){
+    const legs = legsForOrientation(a.orientation);
+    const net = 15;
+    const dq = net < threshold;
+    return {
+      mount: "Tilt Kit",
+      config: (a.orientation === "Landscape" ? "Landscape (fixed)" : "Portrait (Dedicated Leg, true 15°)") + " — perpendicular",
+      frontSku: legs.front.sku, frontLen: legs.front.len,
+      rearSku: legs.rear.sku, rearLen: legs.rear.len,
+      spacing: legs.spacing,
+      kitTilt: 15,
+      net: net,
+      omniRequired: true,
+      relation: relation,
+      status: dq ? "fail" : "pass",
+      statusLabel: dq ? `DQ FOR ${financier.toUpperCase()} (< ${threshold}° MIN)` : "PASS",
+      note: `Array azimuth is ~${Math.round(diff)}° off the roof azimuth (roughly perpendicular) — roof pitch doesn't add to or subtract from the kit's tilt here, so this is shown as a fixed 15° (kit tilt only), independent of roof pitch.`
+    };
+  }
+
+  const standoffOverride = (relation === "Opposite Roof" && (a.roofPitch === 6 || a.roofPitch === 7));
+  const useStandoff = a.roofPitch >= 8 || standoffOverride;
+
+  let result;
+  if (useStandoff){
+    const net = a.roofPitch;
+    result = {
+      mount: "Standoff / Flush Mount",
+      config: "Standoff (5.5\")",
+      frontSku: "242-10016", frontLen: 5.5,
+      rearSku: "242-10016", rearLen: 5.5,
+      spacing: "48\" or 72\" (site-specific)",
+      kitTilt: 0,
+      net: net,
+      omniRequired: false
+    };
+  } else {
+    const legs = legsForOrientation(a.orientation);
+    const kitTilt = 15;
+    let net;
+    if (relation === "Flat") net = kitTilt;
+    else if (relation === "Same as Roof") net = a.roofPitch + kitTilt;
+    else net = kitTilt - a.roofPitch;
+    result = {
+      mount: "Tilt Kit",
+      config: a.orientation === "Landscape" ? "Landscape (fixed)" : "Portrait (Dedicated Leg, true 15°)",
+      frontSku: legs.front.sku, frontLen: legs.front.len,
+      rearSku: legs.rear.sku, rearLen: legs.rear.len,
+      spacing: legs.spacing,
+      kitTilt: kitTilt,
+      net: net,
+      omniRequired: true
+    };
+  }
+
+  const dq = result.net < threshold;
+  result.status = dq ? "fail" : "pass";
+  result.statusLabel = dq
+    ? `DQ FOR ${financier.toUpperCase()} (< ${threshold}° MIN)`
+    : "PASS";
+  result.note = dq
+    ? `Net Array Tilt of ${result.net}° falls below the ${threshold}° minimum required by ${financier === "IGS" ? "IGS" : "this financier"}.`
+    : `Net Array Tilt of ${result.net}° meets the ${threshold}° minimum for ${financier === "IGS" ? "IGS" : "this financier"}.`;
+  result.relation = relation;
+  result.azDiff = diff;
+  return result;
+}
+
+function azLabel(a, prefix){
+  return `${a[prefix + "Value"]}°`;
+}
+
+function azFieldHtml(a, prefix, label){
+  const value = a[prefix + "Value"];
+  return `
+    <div>
+      <label>${label}</label>
+      <input type="number" min="0" max="359" step="1" value="${value}"
+        onchange="updateArray(${a.id},'${prefix}Value',this.value)" title="Azimuth in degrees (0-359)">
+    </div>
+  `;
+}
+
+function render(){
+  const container = document.getElementById("arraysContainer");
+  container.innerHTML = "";
+  if (arrays.length === 0){
+    container.innerHTML = '<p style="color:var(--gray-text);font-size:13px;">No arrays yet — click "+ Add Array" to start.</p>';
+  }
+  arrays.forEach(a => {
+    const r = computeArray(a);
+    const card = document.createElement("div");
+    card.className = "array-card";
+    card.innerHTML = `
+      <div class="array-title">
+        <h3>${a.label}</h3>
+        <button class="remove-btn no-print" onclick="removeArray(${a.id})">Remove ✕</button>
+      </div>
+      <div class="grid">
+        <div>
+          <label>Roof Pitch (°)</label>
+          <input type="number" min="0" max="45" value="${a.roofPitch}" onchange="updateArray(${a.id},'roofPitch',this.value)">
+        </div>
+        ${azFieldHtml(a, "roofAz", "Roof Azimuth (°)")}
+        ${azFieldHtml(a, "panelAz", "Panel-Facing Azimuth (°)")}
+        <div>
+          <label>Module Orientation</label>
+          <select onchange="updateArray(${a.id},'orientation',this.value)">
+            <option ${a.orientation==="Landscape"?"selected":""}>Landscape</option>
+            <option ${a.orientation==="Portrait"?"selected":""}>Portrait</option>
+          </select>
+        </div>
+        <div>
+          <label># of Modules</label>
+          <input type="number" min="1" value="${a.moduleCount}" onchange="updateArray(${a.id},'moduleCount',this.value)">
+        </div>
+      </div>
+      <div class="result-row">
+        <span class="badge ${r.status === 'pass' ? 'pass' : (r.statusLabel === 'OUT OF RANGE' ? 'warn' : 'fail')}">${r.statusLabel}</span>
+        ${r.relation ? `<span class="result-detail">${r.relation}${r.azDiff !== undefined && r.azDiff !== null ? ` (Δ${Math.round(r.azDiff)}°)` : ""}</span>` : ""}
+        ${r.mount ? `<span class="result-detail"><b>${r.mount}</b> — ${r.config}</span>` : ""}
+        ${r.net !== undefined ? `<span class="result-detail">Net Array Tilt: <b>${r.net}°</b></span>` : ""}
+        ${r.frontSku ? `<span class="result-detail">Front: <b>${r.frontLen}" (SKU: ${r.frontSku})</b></span>` : ""}
+        ${r.rearSku ? `<span class="result-detail">Rear: <b>${r.rearLen}" (SKU: ${r.rearSku})</b></span>` : ""}
+      </div>
+      <div class="result-row" style="border-top:none;padding-top:0;">
+        <span class="result-detail" style="font-style:italic;color:${r.status==='fail'?'var(--red)':'var(--gray-text)'}">${r.note}</span>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+  renderBOM();
+}
+
+function renderBOM(){
+  const combinedMap = {}; // sku -> {desc, qty}
+  let omniRequiredQty = 0;
+  let omniOptionalQty = 0;
+  let perArrayHtml = "";
+
+  arrays.forEach(a => {
+    const r = computeArray(a);
+    if (r.status === "fail" && r.statusLabel === "OUT OF RANGE") return; // skip invalid configs
+    const frontQty = a.moduleCount * 2;
+    const rearQty = a.moduleCount * 2;
+    const omniQty = frontQty + rearQty;
+    const omniLabel = r.omniRequired ? "OmniShield (required)" : "OmniShield (optional)";
+
+    // per-array rows
+    perArrayHtml += `<tr><td class="array-name-cell">${a.label}</td><td>${r.frontSku}</td><td>${r.frontLen}" Front Leg (${r.mount})</td><td>${frontQty}</td></tr>`;
+    perArrayHtml += `<tr><td></td><td>${r.rearSku}</td><td>${r.rearLen}" Rear Leg (${r.mount})</td><td>${rearQty}</td></tr>`;
+    perArrayHtml += `<tr><td></td><td>232-10042</td><td>${omniLabel}</td><td>${omniQty}</td></tr>`;
+
+    // combined totals
+    if (!combinedMap[r.frontSku]) combinedMap[r.frontSku] = { desc: `${r.frontLen}" Leg (${r.mount})`, qty: 0 };
+    combinedMap[r.frontSku].qty += frontQty;
+    if (!combinedMap[r.rearSku]) combinedMap[r.rearSku] = { desc: `${r.rearLen}" Leg (${r.mount})`, qty: 0 };
+    combinedMap[r.rearSku].qty += rearQty;
+    if (r.omniRequired) omniRequiredQty += omniQty;
+    else omniOptionalQty += omniQty;
+  });
+
+  let combinedRows = "";
+  Object.keys(combinedMap).forEach(sku => {
+    combinedRows += `<tr><td>${sku}</td><td>${combinedMap[sku].desc}</td><td>${combinedMap[sku].qty}</td></tr>`;
+  });
+  if (omniRequiredQty > 0){
+    combinedRows += `<tr><td>232-10042</td><td>OmniShield (required — Tilt Kit standoffs)</td><td>${omniRequiredQty}</td></tr>`;
+  }
+  if (omniOptionalQty > 0){
+    combinedRows += `<tr><td>232-10042</td><td>OmniShield (optional — Standoff/Flush low-slope flashing)</td><td>${omniOptionalQty}</td></tr>`;
+  }
+  const grandTotal = Object.values(combinedMap).reduce((s,v)=>s+v.qty,0) + omniRequiredQty + omniOptionalQty;
+
+  const container = document.getElementById("bomContainer");
+  if (perArrayHtml === ""){
+    container.innerHTML = '<p style="color:var(--gray-text);font-size:13px;">No valid arrays yet.</p>';
+    return;
+  }
+  container.innerHTML = `
+    <h3 class="bom-subhead">By Array</h3>
+    <table class="bom">
+      <thead><tr><th>Array</th><th>SKU</th><th>Description</th><th>Qty</th></tr></thead>
+      <tbody>${perArrayHtml}</tbody>
+    </table>
+    <h3 class="bom-subhead" style="margin-top:20px;">Combined Total — All Arrays</h3>
+    <table class="bom">
+      <thead><tr><th>SKU</th><th>Description</th><th>Qty</th></tr></thead>
+      <tbody>${combinedRows}</tbody>
+      <tfoot><tr><td colspan="2">TOTAL PARTS</td><td>${grandTotal}</td></tr></tfoot>
+    </table>
+  `;
+}
+
+// ---------- SAVE / LOAD ----------
+function saveProject(){
+  const data = {
+    project: {
+      name: document.getElementById("projName").value,
+      address: document.getElementById("projAddress").value,
+      designer: document.getElementById("projDesigner").value,
+      date: document.getElementById("projDate").value,
+      financier: getFinancier()
+    },
+    arrays: arrays
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const fname = (data.project.name || "tiltmount_project").replace(/[^a-z0-9_\-]/gi,"_");
+  a.href = url; a.download = fname + ".json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function loadProject(evt){
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const data = JSON.parse(e.target.result);
+      document.getElementById("projName").value = data.project?.name || "";
+      document.getElementById("projAddress").value = data.project?.address || "";
+      document.getElementById("projDesigner").value = data.project?.designer || "";
+      document.getElementById("projDate").value = data.project?.date || "";
+      const fin = data.project?.financier || "IGS";
+      document.querySelector(`input[name="financier"][value="${fin}"]`).checked = true;
+      arrays = data.arrays || [];
+      // Migrate saves from earlier schema versions (compass-direction fields, or dropdown+value pairs)
+      arrays.forEach(a => {
+        if (a.roofAzValue === undefined && a.roofSlopeDir){
+          a.roofAzValue = DIR_CENTER[a.roofSlopeDir] ?? 180;
+        }
+        if (a.panelAzValue === undefined && a.panelFacingDir){
+          a.panelAzValue = DIR_CENTER[a.panelFacingDir] ?? 180;
+        }
+        if (a.roofAzValue !== undefined) a.roofAzValue = Math.round(a.roofAzValue);
+        if (a.panelAzValue !== undefined) a.panelAzValue = Math.round(a.panelAzValue);
+        delete a.roofAzMode; delete a.roofAzDir; delete a.panelAzMode; delete a.panelAzDir;
+        delete a.roofSlopeDir; delete a.panelFacingDir;
+      });
+      arrayIdCounter = arrays.reduce((m,a) => Math.max(m, a.id||0), 0);
+      render();
+    }catch(err){
+      alert("Couldn't read that file — make sure it's a project .json saved from this tool.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ---------- PRINT / REPORT ----------
+function printReport(){
+  const p = {
+    name: document.getElementById("projName").value || "—",
+    address: document.getElementById("projAddress").value || "—",
+    designer: document.getElementById("projDesigner").value || "—",
+    date: document.getElementById("projDate").value || "—",
+    financier: getFinancier()
+  };
+  const threshold = p.financier === "IGS" ? 10 : 5;
+
+  let arrayRows = "";
+  arrays.forEach(a => {
+    const r = computeArray(a);
+    const dqCell = r.status === "fail" ? `<span class="dq-flag">${r.statusLabel}</span>` : "PASS";
+    arrayRows += `<tr>
+      <td>${a.label}</td>
+      <td>${a.roofPitch}°</td>
+      <td>${azLabel(a,"roofAz")}</td>
+      <td>${azLabel(a,"panelAz")}</td>
+      <td>${a.orientation}</td>
+      <td>${a.moduleCount}</td>
+      <td>${r.mount || "—"}</td>
+      <td>${r.net !== undefined ? r.net + "°" : "—"}</td>
+      <td>${r.frontSku ? r.frontLen + '" (SKU: ' + r.frontSku + ")" : "—"}</td>
+      <td>${r.rearSku ? r.rearLen + '" (SKU: ' + r.rearSku + ")" : "—"}</td>
+      <td>${dqCell}</td>
+    </tr>`;
+  });
+
+  const bomHtml = document.getElementById("bomContainer").innerHTML;
+
+  document.getElementById("printArea").innerHTML = `
+    <h1 class="print-title">Venture Home — Tilt-Mount Array Report</h1>
+    <p class="print-sub">Generated ${new Date().toLocaleDateString()} from the Tilt-Mount Array Configurator</p>
+    <div class="print-project-grid">
+      <div><b>Project</b>${p.name}</div>
+      <div><b>Address</b>${p.address}</div>
+      <div><b>Designer</b>${p.designer}</div>
+      <div><b>Date</b>${p.date}</div>
+      <div><b>Financier</b>${p.financier === "IGS" ? "IGS (10° minimum)" : "All Other Financiers (5° minimum)"}</div>
+    </div>
+    <table class="report">
+      <thead><tr>
+        <th>Array</th><th>Roof Pitch</th><th>Roof Azimuth</th><th>Panel-Facing Azimuth</th>
+        <th>Orientation</th><th># Modules</th><th>Mounting Method</th><th>Net Array Tilt</th>
+        <th>Front Leg</th><th>Rear Leg</th><th>Status</th>
+      </tr></thead>
+      <tbody>${arrayRows}</tbody>
+    </table>
+    <h2 style="color:var(--vh-dark);font-size:14px;">Bill of Materials</h2>
+    ${bomHtml.replace(/class="bom"/g, 'class="report"')}
+    <p class="footnote">Financier minimum: ${threshold}° net array tilt. Attachment spacing on Standoff/Flush Mount rows is project-specific (48"/72" standard reference spans) — confirm via the SnapNrack Ultra Rail Installation Manual and the project's Structural Engineering Report. OmniShield is required on all Tilt Kit standoffs and optional on Standoff/Flush Mount standoffs.</p>
+  `;
+  window.print();
+}
+
+// init
+addArray();
+addArray();
+document.querySelectorAll('input[name="financier"]').forEach(el => el.addEventListener("change", render));
+</script>
+</body>
+</html>
