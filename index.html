@@ -31,7 +31,7 @@
     font-family: var(--font-body);
     font-size:14px; line-height:1.5;
   }
-  .wrap{ max-width:1180px; margin:0 auto; padding:0 20px 60px; }
+  .wrap{ width:calc(100% - 400px); max-width:2200px; margin:0; padding:0 20px 60px; transition:margin .25s ease, width .25s ease, max-width .25s ease; }
 
   header.app-header{
     background:var(--vh-dark); color:var(--vh-cream); padding:22px 26px; margin:0 0 22px;
@@ -99,10 +99,67 @@
     letter-spacing:.2px; font-family:var(--font-display);
   }
   .badge.pass{ background:var(--vh-mint); color:#0E3B26; }
+  .badge.pass-adjusted{ background:#2FBF9F; color:white; }
+  .badge.discuss{ background:#FFB020; color:#4A2E00; }
   .badge.warn{ background:var(--vh-yellow); color:var(--amber-text); }
   .badge.fail{ background:var(--red); color:white; }
   .result-detail{ color:#3A4150; }
   .result-detail b{ color:var(--vh-dark); }
+
+  .array-name-input{
+    font-family:var(--font-display); font-weight:600; font-size:15px; color:var(--vh-dark);
+    border:none; background:transparent; padding:2px 4px; border-radius:5px; width:auto; min-width:120px;
+  }
+  .array-name-input:hover{ background:var(--vh-cream); }
+  .array-name-input:focus{ background:white; outline:2px solid var(--vh-mint-deep); }
+
+  /* Address autocomplete */
+  .addr-suggestions{
+    position:absolute; top:100%; left:0; right:0; z-index:50; background:white;
+    border:1.5px solid var(--vh-sage); border-radius:8px; margin-top:2px; box-shadow:var(--shadow);
+    max-height:220px; overflow-y:auto;
+  }
+  .addr-suggestion-item{ padding:8px 10px; font-size:13px; cursor:pointer; border-bottom:1px solid #EEE; }
+  .addr-suggestion-item:last-child{ border-bottom:none; }
+  .addr-suggestion-item:hover{ background:var(--vh-cream); }
+
+  /* Spacing Tool sidebar */
+  #spacingToolTab{
+    position:fixed; top:120px; right:0; z-index:60; background:var(--vh-dark); color:var(--vh-mint);
+    font-family:var(--font-display); font-weight:700; font-size:12.5px; padding:10px 8px;
+    border-radius:8px 0 0 8px; cursor:pointer; writing-mode:vertical-rl; text-orientation:mixed;
+    box-shadow:var(--shadow);
+  }
+  #spacingToolTab:hover{ background:#3a3435; }
+  #spacingPanel{
+    position:fixed; top:76px; right:0; width:380px; max-width:92vw; height:calc(100vh - 76px); background:white;
+    border-left:1.5px solid var(--vh-sage); box-shadow:-4px 0 16px rgba(35,31,32,0.15); z-index:70;
+    overflow-y:auto; padding:20px; transform:translateX(0); transition:transform .25s ease;
+  }
+  #spacingPanel.hidden{ transform:translateX(100%); }
+  body.sidebar-hidden .wrap{ width:100%; max-width:1180px; margin:0 auto; }
+  .sp-close{ float:right; background:none; border:none; font-size:18px; cursor:pointer; color:var(--gray-text); }
+  .sp-section{ margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid #EEE; }
+  .sp-section h4{
+    font-family:var(--font-display); font-size:12.5px; color:var(--vh-dark); text-transform:uppercase;
+    letter-spacing:.3px; margin:0 0 10px;
+  }
+  .sp-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .sp-result-card{
+    border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:13px;
+  }
+  .sp-result-card.bare-min{ background:#FBE1DE; border:2px solid var(--red); }
+  .sp-result-card.tight{ background:#FDE1EC; border:2px solid #E85D9A; }
+  .sp-result-card.recommended{ background:var(--vh-mint); border:2px solid var(--vh-mint-deep); }
+  .sp-result-card.production-best{ background:#DCEBFB; border:2px solid #3D7DC9; }
+  .sp-result-title{ font-family:var(--font-display); font-weight:700; font-size:13px; }
+  .sp-result-value{ font-size:22px; font-weight:800; font-family:var(--font-display); color:var(--vh-dark); }
+  .sp-compare-badge{ display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; }
+  .sp-compare-badge.meets{ background:var(--vh-mint); color:#0E3B26; }
+  .sp-compare-badge.below{ background:var(--red-bg); color:var(--red); }
+  details.sp-details summary{ cursor:pointer; font-size:12px; color:var(--gray-text); font-weight:600; }
+  details.sp-details table{ width:100%; font-size:11px; margin-top:8px; border-collapse:collapse; }
+  details.sp-details td{ padding:3px 4px; border-bottom:1px solid #EEE; }
 
   .pill-btn{
     border:none; border-radius:999px; padding:11px 20px; font-size:13.5px; font-weight:700;
@@ -152,6 +209,8 @@
   table.report td{ padding:6px 7px; border-bottom:1px solid #ddd; }
   table.report tr:nth-child(even) td{ background:#F7F8FA; }
   .dq-flag{ color:var(--red); font-weight:700; }
+  .discuss-flag{ color:#B8720A; font-weight:700; }
+  .adj-flag{ color:#1F8F76; font-weight:700; }
   .footnote{ font-size:10px; color:#555; margin-top:6px; }
 </style>
 </head>
@@ -175,9 +234,11 @@
         <label for="projName">Project Name</label>
         <input type="text" id="projName" placeholder="e.g. Smith Residence">
       </div>
-      <div>
+      <div style="position:relative;">
         <label for="projAddress">Address</label>
-        <input type="text" id="projAddress" placeholder="Street, City, State">
+        <input type="text" id="projAddress" placeholder="Street, City, State" autocomplete="off"
+          oninput="onAddressInput(this.value)" onblur="setTimeout(hideAddressSuggestions, 200)">
+        <div id="addressSuggestions" class="addr-suggestions" style="display:none;"></div>
       </div>
       <div>
         <label for="projDesigner">Designer</label>
@@ -187,6 +248,19 @@
         <label for="projDate">Date</label>
         <input type="date" id="projDate">
       </div>
+    </div>
+    <div id="coordsBox" style="display:none; margin-top:14px;">
+      <div class="grid">
+        <div>
+          <label for="projLat">Latitude</label>
+          <input type="number" id="projLat" step="0.00001" onchange="onCoordsEdited()">
+        </div>
+        <div>
+          <label for="projLon">Longitude</label>
+          <input type="number" id="projLon" step="0.00001" onchange="onCoordsEdited()">
+        </div>
+      </div>
+      <div class="financier-hint" id="coordsHint">Project Coordinates — used by the Spacing Tool for solar-position calculations.</div>
     </div>
   </section>
 
@@ -217,7 +291,7 @@
     <h2>Bill of Materials (all arrays combined)</h2>
     <div id="bomContainer"></div>
     <div class="bom-note">
-      4 legs per module (2 front, 2 rear — no sharing between modules). OmniShield is required at every Tilt Kit standoff (1 per leg) and optional at Standoff/Flush Mount standoffs (chemical flashing, low-slope use only — shown as a separate optional line). Attachment spacing for Standoff/Flush Mount rows is project-specific (48"/72" standard reference spans) — confirm via the SnapNrack Ultra Rail Installation Manual and the project's Structural Engineering Report.
+      Tilt Kit: 4 legs per module (2 front, 2 rear — no sharing between modules), quantities shown exactly. Standoff/Flush Mount: staggered at 48"–72" spacing depending on project wind/snow loads — quantities are not calculated here (see note below) and are determined during Plan Set Creation. OmniShield (232-10042) is required at every standoff either way. Tilt-Mount kits are only used 0°–7° roof pitch (ASCE 7 — tilt-up arrays permitted only on flat roofs).
     </div>
   </section>
 
@@ -232,6 +306,40 @@
     </div>
   </section>
 
+</div>
+
+<!-- INTER-ROW SPACING TOOL — side panel, independent of any array, single-tilt only -->
+<div id="spacingToolTab" class="no-print" onclick="toggleSpacingPanel()">SPACING TOOL</div>
+<div id="spacingPanel" class="no-print">
+  <button class="sp-close" onclick="toggleSpacingPanel()">✕</button>
+  <h3 style="font-family:var(--font-display);color:var(--vh-dark);margin:0 0 4px;">Inter-Row Spacing Tool</h3>
+  <p style="font-size:11.5px;color:var(--gray-text);margin:0 0 16px;">Single-Tilt row spacing only. Dual-Tilt uses Venture's fixed 2" minimum gap — not calculated here.</p>
+
+  <div class="sp-section">
+    <h4>Project Coordinates</h4>
+    <div id="spCoordsSource" style="font-size:13px;"></div>
+  </div>
+
+  <div class="sp-section">
+    <h4>Row Configuration</h4>
+    <div class="sp-row">
+      <div><label>Casting Row (up-sun)</label>
+        <select id="spCasting" onchange="renderSpacingTool()">
+          <option>Landscape</option><option>Portrait</option>
+        </select>
+      </div>
+      <div><label>Receiving Row (next)</label>
+        <select id="spReceiving" onchange="renderSpacingTool()">
+          <option>Landscape</option><option>Portrait</option>
+        </select>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--gray-text);">Row Configuration: <b id="spRowConfigLabel">Landscape → Landscape</b></div>
+  </div>
+
+  <div id="spResults"></div>
+
+  <p style="font-size:10.5px;color:var(--gray-text);font-style:italic;">Calculated spacing is a Venture design aid for inter-row shading. Final system production should be confirmed using Aurora simulation.</p>
 </div>
 
 <!-- PRINT-ONLY REPORT VIEW -->
@@ -341,22 +449,45 @@ function computeArray(a){
     };
   }
 
-  const standoffOverride = (relation === "Opposite Roof" && (a.roofPitch === 6 || a.roofPitch === 7));
-  const useStandoff = a.roofPitch >= 8 || standoffOverride;
+  // Tilt-Mount kits are only used 0°-7° roof pitch (ASCE 7 — tilt-up arrays only permitted on roofs
+  // defined as flat, ≤7° pitch). Above 7°, Standoff/Flush Mount is used instead. This cutoff does NOT
+  // depend on financier or array direction — reverse-tilt at 6°/7° still uses the Tilt Kit; only the
+  // IGS qualification differs (see below).
+  const useStandoff = a.roofPitch >= 8;
 
   let result;
   if (useStandoff){
-    const net = a.roofPitch;
+    const maxAdjustment = a.orientation === "Landscape" ? 2 : 1;
+    const baseNet = a.roofPitch;
     result = {
       mount: "Standoff / Flush Mount",
       config: "Standoff (5.5\")",
+      systemName: "SnapNrack Ultra Rail Flush-Mount Kit",
       frontSku: "242-10016", frontLen: 5.5,
       rearSku: "242-10016", rearLen: 5.5,
-      spacing: "48\" or 72\" (site-specific)",
+      spacing: null,
+      spacingNote: "Final attachment spacing and configuration to be determined during Plan Set Creation based on project-specific structural requirements.",
       kitTilt: 0,
-      net: net,
-      omniRequired: false
+      omniRequired: true
     };
+    if (baseNet >= threshold){
+      // Meets the financier minimum with no rail adjustment needed
+      result.net = baseNet;
+      result.railAdjustment = 0;
+    } else {
+      // Apply only as much Ultra Rail adjustment as necessary (never more) to try to reach the minimum
+      const needed = threshold - baseNet;
+      if (needed <= maxAdjustment){
+        result.net = baseNet + needed;
+        result.railAdjustment = needed;
+        result.adjustedPass = true;
+      } else {
+        // Even the maximum permitted adjustment isn't enough
+        result.net = baseNet; // reflects the unadjusted (best-effort) actual tilt
+        result.railAdjustment = 0;
+        result.maxAdjustment = maxAdjustment;
+      }
+    }
   } else {
     const legs = legsForOrientation(a.orientation);
     const kitTilt = 15;
@@ -376,16 +507,36 @@ function computeArray(a){
     };
   }
 
-  const dq = result.net < threshold;
-  result.status = dq ? "fail" : "pass";
-  result.statusLabel = dq
-    ? `DQ FOR ${financier.toUpperCase()} (< ${threshold}° MIN)`
-    : "PASS";
-  result.note = dq
-    ? `Net Array Tilt of ${result.net}° falls below the ${threshold}° minimum required by ${financier === "IGS" ? "IGS" : "this financier"}.`
-    : `Net Array Tilt of ${result.net}° meets the ${threshold}° minimum for ${financier === "IGS" ? "IGS" : "this financier"}.`;
   result.relation = relation;
   result.azDiff = diff;
+
+  // IGS does not permit reverse-tilt (opposite-slope) arrays that fall short of the 10° minimum via the
+  // standard Tilt Kit — rather than auto-disqualifying, Engineering wants these flagged for review.
+  if (financier === "IGS" && relation === "Opposite Roof" && result.mount === "Tilt Kit" && result.net < threshold){
+    result.status = "discuss";
+    result.statusLabel = "DISCUSS WITH ENGINEERING";
+    result.note = "This reverse-tilt configuration does not meet the standard IGS 10° minimum net array tilt. Submit to Engineering for review before disqualifying the roof plane.";
+    return result;
+  }
+
+  const dq = result.net < threshold;
+  result.status = dq ? "fail" : "pass";
+  if (result.adjustedPass && !dq){
+    result.statusLabel = "PASS — RAIL ADJUSTMENT REQUIRED";
+    result.note = `Ultra Rail adjustment required to reach ${threshold}° — used +${result.railAdjustment}° here `
+      + `(${a.orientation} may be adjusted up to +${a.orientation === "Landscape" ? 2 : 1}° max).`;
+  } else if (dq && result.maxAdjustment !== undefined){
+    result.statusLabel = `DQ FOR ${financier.toUpperCase()} (< ${threshold}° MIN)`;
+    result.note = `Net Array Tilt of ${result.net}° falls below the ${threshold}° minimum, and even the maximum `
+      + `permitted Ultra Rail adjustment for ${a.orientation} (+${result.maxAdjustment}°) isn't enough to reach it.`;
+  } else {
+    result.statusLabel = dq
+      ? `DQ FOR ${financier.toUpperCase()} (< ${threshold}° MIN)`
+      : "PASS";
+    result.note = dq
+      ? `Net Array Tilt of ${result.net}° falls below the ${threshold}° minimum required by ${financier === "IGS" ? "IGS" : "this financier"}.`
+      : `Net Array Tilt of ${result.net}° meets the ${threshold}° minimum for ${financier === "IGS" ? "IGS" : "this financier"}.`;
+  }
   return result;
 }
 
@@ -404,6 +555,14 @@ function azFieldHtml(a, prefix, label){
   `;
 }
 
+function badgeClass(r){
+  if (r.statusLabel === "OUT OF RANGE") return "warn";
+  if (r.status === "discuss") return "discuss";
+  if (r.status === "pass" && r.adjustedPass) return "pass-adjusted";
+  if (r.status === "pass") return "pass";
+  return "fail";
+}
+
 function render(){
   const container = document.getElementById("arraysContainer");
   container.innerHTML = "";
@@ -416,7 +575,7 @@ function render(){
     card.className = "array-card";
     card.innerHTML = `
       <div class="array-title">
-        <h3>${a.label}</h3>
+        <input type="text" class="array-name-input" value="${a.label}" onchange="updateArray(${a.id},'label',this.value)" title="Click to rename this array">
         <button class="remove-btn no-print" onclick="removeArray(${a.id})">Remove ✕</button>
       </div>
       <div class="grid">
@@ -439,15 +598,19 @@ function render(){
         </div>
       </div>
       <div class="result-row">
-        <span class="badge ${r.status === 'pass' ? 'pass' : (r.statusLabel === 'OUT OF RANGE' ? 'warn' : 'fail')}">${r.statusLabel}</span>
+        <span class="badge ${badgeClass(r)}">${r.statusLabel}</span>
         ${r.relation ? `<span class="result-detail">${r.relation}${r.azDiff !== undefined && r.azDiff !== null ? ` (Δ${Math.round(r.azDiff)}°)` : ""}</span>` : ""}
-        ${r.mount ? `<span class="result-detail"><b>${r.mount}</b> — ${r.config}</span>` : ""}
+        ${r.mount ? `<span class="result-detail"><b>${r.mount}</b>${r.config ? " — " + r.config : ""}</span>` : ""}
         ${r.net !== undefined ? `<span class="result-detail">Net Array Tilt: <b>${r.net}°</b></span>` : ""}
         ${r.frontSku ? `<span class="result-detail">Front: <b>${r.frontLen}" (SKU: ${r.frontSku})</b></span>` : ""}
         ${r.rearSku ? `<span class="result-detail">Rear: <b>${r.rearLen}" (SKU: ${r.rearSku})</b></span>` : ""}
+        ${r.spacing ? `<span class="result-detail">Spacing: <b>${r.spacing}"</b></span>` : ""}
       </div>
+      ${r.spacingNote ? `<div class="result-row" style="border-top:none;padding-top:0;">
+        <span class="result-detail" style="font-style:italic;color:var(--gray-text);">${r.systemName ? `<b>${r.systemName}</b> — ` : ""}${r.spacingNote}</span>
+      </div>` : ""}
       <div class="result-row" style="border-top:none;padding-top:0;">
-        <span class="result-detail" style="font-style:italic;color:${r.status==='fail'?'var(--red)':'var(--gray-text)'}">${r.note}</span>
+        <span class="result-detail" style="font-style:italic;color:${r.status==='fail'?'var(--red)':(r.status==='discuss'?'#B8720A':'var(--gray-text)')}">${r.note}</span>
       </div>
     `;
     container.appendChild(card);
@@ -456,44 +619,58 @@ function render(){
 }
 
 function renderBOM(){
-  const combinedMap = {}; // sku -> {desc, qty}
-  let omniRequiredQty = 0;
-  let omniOptionalQty = 0;
+  const combinedMap = {}; // sku -> {desc, qty}  (Tilt Kit only — exact, calculable quantities)
+  const tbdSkus = {}; // sku -> desc  (Standoff/Flush Mount — quantity depends on final spacing)
+  let omniQtyTotal = 0; // Tilt Kit OmniShield only — exact
+  let omniTbd = false; // any Standoff/Flush arrays present? OmniShield qty for those is also TBD
   let perArrayHtml = "";
 
   arrays.forEach(a => {
     const r = computeArray(a);
-    if (r.status === "fail" && r.statusLabel === "OUT OF RANGE") return; // skip invalid configs
+    if (r.statusLabel === "OUT OF RANGE") return; // skip invalid configs
+    const isStandoff = r.mount === "Standoff / Flush Mount";
+
+    if (isStandoff){
+      // Standoff/Flush Mount is staggered at 48"-72" spacing depending on project wind/snow loads —
+      // that spacing (and therefore the actual standoff count) isn't known until Plan Set Creation, so
+      // we deliberately do NOT compute or display a per-module quantity here. Showing a fixed "4 per
+      // module" style number would misrepresent what's actually needed on site.
+      perArrayHtml += `<tr><td class="array-name-cell">${a.label}</td><td>${r.frontSku}</td><td>${r.frontLen}" Flush-Mount Standoff (${r.mount})</td><td>TBD*</td></tr>`;
+      perArrayHtml += `<tr><td></td><td>232-10042</td><td>OmniShield (required)</td><td>TBD*</td></tr>`;
+      tbdSkus[r.frontSku] = `${r.frontLen}" Flush-Mount Standoff (${r.mount})`;
+      tbdSkus["232-10042"] = "OmniShield (required)";
+      omniTbd = true;
+      return;
+    }
+
     const frontQty = a.moduleCount * 2;
     const rearQty = a.moduleCount * 2;
     const omniQty = frontQty + rearQty;
-    const omniLabel = r.omniRequired ? "OmniShield (required)" : "OmniShield (optional)";
 
     // per-array rows
     perArrayHtml += `<tr><td class="array-name-cell">${a.label}</td><td>${r.frontSku}</td><td>${r.frontLen}" Front Leg (${r.mount})</td><td>${frontQty}</td></tr>`;
     perArrayHtml += `<tr><td></td><td>${r.rearSku}</td><td>${r.rearLen}" Rear Leg (${r.mount})</td><td>${rearQty}</td></tr>`;
-    perArrayHtml += `<tr><td></td><td>232-10042</td><td>${omniLabel}</td><td>${omniQty}</td></tr>`;
+    perArrayHtml += `<tr><td></td><td>232-10042</td><td>OmniShield (required)</td><td>${omniQty}</td></tr>`;
 
-    // combined totals
+    // combined totals (exact — Tilt Kit only)
     if (!combinedMap[r.frontSku]) combinedMap[r.frontSku] = { desc: `${r.frontLen}" Leg (${r.mount})`, qty: 0 };
     combinedMap[r.frontSku].qty += frontQty;
     if (!combinedMap[r.rearSku]) combinedMap[r.rearSku] = { desc: `${r.rearLen}" Leg (${r.mount})`, qty: 0 };
     combinedMap[r.rearSku].qty += rearQty;
-    if (r.omniRequired) omniRequiredQty += omniQty;
-    else omniOptionalQty += omniQty;
+    omniQtyTotal += omniQty;
   });
 
   let combinedRows = "";
   Object.keys(combinedMap).forEach(sku => {
     combinedRows += `<tr><td>${sku}</td><td>${combinedMap[sku].desc}</td><td>${combinedMap[sku].qty}</td></tr>`;
   });
-  if (omniRequiredQty > 0){
-    combinedRows += `<tr><td>232-10042</td><td>OmniShield (required — Tilt Kit standoffs)</td><td>${omniRequiredQty}</td></tr>`;
+  if (omniQtyTotal > 0){
+    combinedRows += `<tr><td>232-10042</td><td>OmniShield (required — Tilt Kit standoffs)</td><td>${omniQtyTotal}</td></tr>`;
   }
-  if (omniOptionalQty > 0){
-    combinedRows += `<tr><td>232-10042</td><td>OmniShield (optional — Standoff/Flush low-slope flashing)</td><td>${omniOptionalQty}</td></tr>`;
-  }
-  const grandTotal = Object.values(combinedMap).reduce((s,v)=>s+v.qty,0) + omniRequiredQty + omniOptionalQty;
+  Object.keys(tbdSkus).forEach(sku => {
+    combinedRows += `<tr><td>${sku}</td><td>${tbdSkus[sku]}</td><td>TBD*</td></tr>`;
+  });
+  const grandTotal = Object.values(combinedMap).reduce((s,v)=>s+v.qty,0) + omniQtyTotal;
 
   const container = document.getElementById("bomContainer");
   if (perArrayHtml === ""){
@@ -510,8 +687,9 @@ function renderBOM(){
     <table class="bom">
       <thead><tr><th>SKU</th><th>Description</th><th>Qty</th></tr></thead>
       <tbody>${combinedRows}</tbody>
-      <tfoot><tr><td colspan="2">TOTAL PARTS</td><td>${grandTotal}</td></tr></tfoot>
+      <tfoot><tr><td colspan="2">TOTAL PARTS (Tilt Kit only — see note for Standoff/Flush)</td><td>${grandTotal}</td></tr></tfoot>
     </table>
+    ${omniTbd ? '<div class="bom-note" style="margin-top:8px;"><b>* Standoff/Flush Mount quantities are TBD.</b> These standoffs are staggered at 48"&ndash;72" spacing depending on project-specific wind/snow loads, and final placement is determined during Plan Set Creation \u2014 not calculated by this tool. Do not order a fixed quantity per module for Standoff/Flush Mount arrays.</div>' : ''}
   `;
 }
 
@@ -586,7 +764,10 @@ function printReport(){
   let arrayRows = "";
   arrays.forEach(a => {
     const r = computeArray(a);
-    const dqCell = r.status === "fail" ? `<span class="dq-flag">${r.statusLabel}</span>` : "PASS";
+    const statusCell = r.status === "fail" ? `<span class="dq-flag">${r.statusLabel}</span>`
+      : r.status === "discuss" ? `<span class="discuss-flag">${r.statusLabel}</span>`
+      : r.statusLabel === "PASS — RAIL ADJUSTMENT REQUIRED" ? `<span class="adj-flag">${r.statusLabel}</span>`
+      : "PASS";
     arrayRows += `<tr>
       <td>${a.label}</td>
       <td>${a.roofPitch}°</td>
@@ -598,7 +779,7 @@ function printReport(){
       <td>${r.net !== undefined ? r.net + "°" : "—"}</td>
       <td>${r.frontSku ? r.frontLen + '" (SKU: ' + r.frontSku + ")" : "—"}</td>
       <td>${r.rearSku ? r.rearLen + '" (SKU: ' + r.rearSku + ")" : "—"}</td>
-      <td>${dqCell}</td>
+      <td>${statusCell}</td>
     </tr>`;
   });
 
@@ -624,14 +805,475 @@ function printReport(){
     </table>
     <h2 style="color:var(--vh-dark);font-size:14px;">Bill of Materials</h2>
     ${bomHtml.replace(/class="bom"/g, 'class="report"')}
-    <p class="footnote">Financier minimum: ${threshold}° net array tilt. Attachment spacing on Standoff/Flush Mount rows is project-specific (48"/72" standard reference spans) — confirm via the SnapNrack Ultra Rail Installation Manual and the project's Structural Engineering Report. OmniShield is required on all Tilt Kit standoffs and optional on Standoff/Flush Mount standoffs.</p>
+    <p class="footnote">Financier minimum: ${threshold}° net array tilt. OmniShield (232-10042) is required at every standoff — Tilt Kit and Standoff/Flush Mount alike. Tilt-Mount kits are only used 0°–7° roof pitch (ASCE 7); above 7° pitch, Standoff/Flush Mount attachment spacing is finalized during Plan Set Creation, not calculated here. DISCUSS WITH ENGINEERING = IGS reverse-tilt array below the 10° minimum via the standard Tilt Kit — submit for review rather than auto-disqualifying. PASS — RAIL ADJUSTMENT REQUIRED = Standoff/Flush Mount reaches the financier minimum only with additional Ultra Rail adjustment (Landscape up to +2°, Portrait up to +1°) — see the array's note for the exact adjustment used.</p>
   `;
   window.print();
 }
 
+// =====================================================================
+// INTER-ROW SPACING TOOL — Single-Tilt only. Dual-Tilt uses a fixed 2" gap (not calculated here).
+// All tunable constants live in SPACING_CONFIG so Engineering can adjust them later without
+// touching the calculation logic below.
+// =====================================================================
+const SPACING_CONFIG = {
+  module: { lengthPortrait: 67.8, widthLandscape: 44.6 }, // reuses the same module dims as the rest of the app
+  legs: {
+    Landscape: { front: 5.5, rear: 14, spacing: 32 },
+    Portrait:  { front: 10,  rear: 23,  spacing: 48 }
+  },
+  // Winter-solstice protection windows — used for Recommended and Production Best only.
+  // Tight is a fixed height ratio (not solar-calculated). Bare Minimum is found by searching for the
+  // spacing that maximizes total system output (see calculateBareMinimum below).
+  // Production Best only — Recommended now uses the true production-peak search (findProductionPeak).
+  windows: [
+    { key: "productionBest", label: "Production Best", hours: 3, desc: "9 AM – 3 PM solar protection" }
+  ],
+  tightRatio: 1.15, // Tight Layout = 1.15x the effective height differential (fixed ratio, not location-based)
+  recommendedRatio: 2/3, // Recommended = this fraction of Production Best (validated against real Aurora data)
+  bareMinPeakRetainTarget: 0.75, // Bare Minimum = tightest spacing that still retains ~75% of maximum achievable annual output
+  designDeclinationDeg: -23.44 // Dec 21 (winter solstice) — used for Recommended/Production Best only
+};
+
+// ---- 1. Geocoding / address autocomplete (Nominatim/OpenStreetMap — free, no API key) ----
+// NOTE: the U.S. Census geocoder does not support live "type-ahead" suggestions (it only geocodes a
+// complete submitted address) — Nominatim's /search endpoint is what actually provides the
+// Google-style suggestion dropdown, so it's used for both the suggestions AND the final coordinates
+// (avoids a second round-trip to a different service).
+let addressDebounce = null;
+function onAddressInput(value){
+  clearTimeout(addressDebounce);
+  if (!value || value.length < 5){ hideAddressSuggestions(); return; }
+  addressDebounce = setTimeout(() => fetchAddressSuggestions(value), 400);
+}
+async function fetchAddressSuggestions(query){
+  try{
+    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=us&addressdetails=0&limit=5&q=${encodeURIComponent(query)}`;
+    const resp = await fetch(url, { headers: { "Accept": "application/json" } });
+    const results = await resp.json();
+    renderAddressSuggestions(results);
+  }catch(err){
+    hideAddressSuggestions(); // fails silently — user can still type/enter lat/long manually
+  }
+}
+function renderAddressSuggestions(results){
+  const box = document.getElementById("addressSuggestions");
+  if (!results || results.length === 0){ hideAddressSuggestions(); return; }
+  box.innerHTML = results.map(r =>
+    `<div class="addr-suggestion-item" onclick='selectAddressSuggestion(${r.lat}, ${r.lon}, ${JSON.stringify(r.display_name)})'>${r.display_name}</div>`
+  ).join("");
+  box.style.display = "block";
+}
+function hideAddressSuggestions(){
+  const box = document.getElementById("addressSuggestions");
+  if (box) box.style.display = "none";
+}
+function selectAddressSuggestion(lat, lon, displayName){
+  document.getElementById("projAddress").value = displayName;
+  document.getElementById("projLat").value = Number(lat).toFixed(5);
+  document.getElementById("projLon").value = Number(lon).toFixed(5);
+  document.getElementById("coordsBox").style.display = "block";
+  document.getElementById("coordsHint").textContent = "Project Coordinates — found automatically from the address above.";
+  hideAddressSuggestions();
+  syncSpacingCoords();
+}
+function onCoordsEdited(){
+  document.getElementById("coordsHint").textContent = "Project Coordinates — manually entered/edited.";
+  document.getElementById("coordsBox").style.display = "block";
+  syncSpacingCoords();
+}
+function syncSpacingCoords(){
+  renderSpacingTool();
+}
+
+// ---- 2. Solar position ----
+// declinationForDay: real day-of-year declination (Cooper's equation) — used for the annual Bare
+// Minimum search and the shading-disclosure stats, where we need the sun's position across the whole
+// year, not just the winter solstice.
+function declinationForDay(dayOfYear){
+  return 23.45 * Math.sin((360 / 365) * (284 + dayOfYear) * Math.PI / 180);
+}
+// General solar position for a given declination (winter solstice OR any other day of year), centered
+// on solar time — no timezone/equation-of-time needed since we work in "hours from solar noon."
+function calculateSolarPositionForDeclination(latDeg, decDeg, hoursFromSolarNoon){
+  const lat = latDeg * Math.PI / 180;
+  const dec = decDeg * Math.PI / 180;
+  const H = hoursFromSolarNoon * 15 * Math.PI / 180; // hour angle: 15°/hour from solar noon
+
+  const sinElev = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H);
+  const elevRad = Math.asin(Math.max(-1, Math.min(1, sinElev)));
+
+  let cosAz = (Math.sin(dec) - Math.sin(lat) * sinElev) / (Math.cos(lat) * Math.cos(elevRad));
+  cosAz = Math.max(-1, Math.min(1, cosAz));
+  let azRad = Math.acos(cosAz);
+  // Morning (H<0): sun is in the east, azimuth < 180. Afternoon (H>0): sun is in the west, azimuth > 180.
+  if (hoursFromSolarNoon > 0) azRad = 2 * Math.PI - azRad;
+
+  return { elevation: elevRad * 180 / Math.PI, azimuth: azRad * 180 / Math.PI };
+}
+// Winter-solstice-only convenience wrapper — used by Recommended/Production Best (per the original spec).
+function calculateSolarPosition(latDeg, hoursFromSolarNoon){
+  return calculateSolarPositionForDeclination(latDeg, SPACING_CONFIG.designDeclinationDeg, hoursFromSolarNoon);
+}
+
+// ---- 3. Module geometry: physical high/low edge height above the LOCAL roof surface ----
+// Attachment points are treated as centered within the module dimension (per current standard
+// geometry) so the overhang ("cantilever") beyond each leg is approximately (moduleDim - spacing)/2.
+// The kit's own tilt angle is derived directly from the leg-height difference over the spacing
+// (comes out to ~15°, consistent with the standard SnapNrack Tilt-Mount configs).
+function calculateModuleGeometry(orientation){
+  const leg = SPACING_CONFIG.legs[orientation];
+  const moduleDim = orientation === "Landscape" ? SPACING_CONFIG.module.widthLandscape : SPACING_CONFIG.module.lengthPortrait;
+  const cantilever = (moduleDim - leg.spacing) / 2;
+  const kitTiltRad = Math.atan((leg.rear - leg.front) / leg.spacing);
+
+  // High (rear/back) edge: rear leg height, plus the rear overhang's own vertical rise (it extends
+  // further "uphill" along the tilted module surface, so it sits slightly higher than the rear leg itself).
+  const highEdgeHeight = leg.rear + cantilever * Math.sin(kitTiltRad);
+  // Low (front) edge: front leg height, minus the front overhang's vertical drop (it extends further
+  // "downhill," so it sits slightly lower than the front leg itself).
+  const lowEdgeHeight = leg.front - cantilever * Math.sin(kitTiltRad);
+  // Horizontal footprint of the module itself (independent of the extra inter-row gap) — used only by
+  // the Bare Minimum annual-production search, to know how many rows physically fit in a given roof depth.
+  const footprint = moduleDim * Math.cos(kitTiltRad);
+
+  return { frontLegHeight: leg.front, rearLegHeight: leg.rear, cantilever, kitTiltDeg: kitTiltRad * 180 / Math.PI, highEdgeHeight, lowEdgeHeight, footprint };
+}
+// The effective height differential that actually drives the shadow calc: the CASTING row's high/back
+// edge minus the RECEIVING row's own low/front edge — NOT minus zero. Every row in a Tilt-Mount system
+// sits up on legs, so for same-orientation layouts the receiving row's low edge is already elevated,
+// which meaningfully shrinks the real required spacing compared to treating the roof surface (height 0)
+// as the reference. For mixed orientations, this correctly uses each row's own actual leg geometry.
+function calculateEffectiveHeight(castingOrientation, receivingOrientation){
+  const casting = calculateModuleGeometry(castingOrientation);
+  const receiving = calculateModuleGeometry(receivingOrientation);
+  return { h_eff: casting.highEdgeHeight - receiving.lowEdgeHeight, castingGeom: casting, receivingGeom: receiving };
+}
+
+// ---- 6. Annual shading-loss fraction at a given spacing, using sin(elevation) as a simplified
+// clear-sky insolation proxy (direct-beam only, no weather/diffuse/atmospheric-extinction modeling).
+// This is a simplification, not a full TMY-weather simulation — but if anything it UNDERSTATES how
+// small low-sun-angle hours' true contribution is (real atmosphere attenuates low-angle light even
+// more via longer path length), so it errs conservative rather than optimistic about shading's cost.
+// Sampled at 5-day / 12-minute resolution to stay fast in-browser; documented here for Engineering.
+function annualShadingLossFraction(h_eff, roofPitch, roofAz, lat, spacing){
+  let potential = 0, actual = 0;
+  let daysWithShade = 0, dayCount = 0, hoursShadedSum = 0;
+  const monthly = {};
+  for (let d = 1; d <= 365; d += 5){
+    dayCount++;
+    const dec = declinationForDay(d);
+    let crossover = null;
+    for (let h = 0; h <= 6; h += (1 / 10)){
+      const sun = calculateSolarPositionForDeclination(lat, dec, h);
+      if (sun.elevation <= 0){ crossover = h; break; }
+      const shadow = calculateCrossRowShadow(h_eff, roofPitch, roofAz, sun.elevation, sun.azimuth);
+      if (shadow.spacing !== null && shadow.spacing > spacing){ crossover = h; break; }
+    }
+    const shadedHoursIn3h = crossover === null ? 0 : Math.max(0, (3 - crossover)) * 2;
+    const month = new Date(2025, 0, d).getMonth();
+    if (!monthly[month]) monthly[month] = { sum: 0, count: 0, daysAny: 0 };
+    monthly[month].sum += shadedHoursIn3h;
+    monthly[month].count += 1;
+    if (shadedHoursIn3h > 0.01){ daysWithShade++; monthly[month].daysAny++; }
+    hoursShadedSum += shadedHoursIn3h;
+
+    for (let h = -6; h <= 6; h += (1 / 5)){
+      const sun = calculateSolarPositionForDeclination(lat, dec, h);
+      if (sun.elevation <= 0) continue;
+      const w = Math.sin(sun.elevation * Math.PI / 180);
+      potential += w;
+      if (crossover === null || Math.abs(h) < crossover) actual += w;
+    }
+  }
+  const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  let worstMonths = Object.keys(monthly)
+    .filter(m => monthly[m].daysAny / monthly[m].count > 0.5)
+    .map(m => monthNames[m]);
+  return {
+    lossFraction: 1 - (actual / potential),
+    pctDaysWithSomeShade: (daysWithShade / dayCount) * 100,
+    avgShadedHoursPerDay: hoursShadedSum / dayCount,
+    worstMonths
+  };
+}
+
+// ---- 7. Shared: find the spacing that maximizes total system output (rows x per-row output after
+// shading). This is the genuine production-optimal point — used directly as Recommended, and as the
+// starting point Bare Minimum backs off from. ----
+function findProductionPeak(h_eff, footprint, roofPitch, roofAz, lat){
+  let peak = 0, peakSpacing = 0;
+  const productionIndex = (s) => {
+    const loss = annualShadingLossFraction(h_eff, roofPitch, roofAz, lat, s).lossFraction;
+    return (1 / (footprint + s)) * (1 - loss);
+  };
+  for (let s = 2; s <= 80; s += 2){
+    const idx = productionIndex(s);
+    if (idx > peak){ peak = idx; peakSpacing = s; }
+  }
+  return { peakSpacing, peak, productionIndex };
+}
+
+// ---- Bare Minimum: the tightest spacing that still retains ~75% of the true production peak above.
+// Below this point, shading damage is eating more than it's worth in extra panel count. ----
+function calculateBareMinimum(h_eff, footprint, roofPitch, roofAz, lat){
+  const { peakSpacing, peak, productionIndex } = findProductionPeak(h_eff, footprint, roofPitch, roofAz, lat);
+  // Search downward from the peak for the first point that drops below the retain target
+  let bareMin = peakSpacing;
+  for (let s = peakSpacing; s >= 1; s -= 1){
+    const idx = productionIndex(s);
+    if (idx / peak < SPACING_CONFIG.bareMinPeakRetainTarget) break;
+    bareMin = s;
+  }
+  return { bareMinInches: Math.ceil(bareMin), peakSpacing, peakIndex: peak };
+}
+
+// ---- 8. Cross-row shadow (profile-angle method) — see original documentation below ----
+// Row-to-row progression is assumed to run along the roof's own up-slope/down-slope line (the most
+// common physical row layout — rows marching from eave to ridge), independent of which way the
+// panels themselves are tilted to face. This uses the standard "profile angle" method (the sun's
+// effective elevation as seen looking directly along the row-progression direction), then corrects
+// the flat-ground horizontal result for the roof's own pitch (dividing by cos(pitch)) to get a
+// distance measured along the tilted roof surface — a reasonable approximation for low-slope roofs.
+// This is a simplification, not a full 3D vector rotation — documented here for Engineering review.
+function calculateCrossRowShadow(h_eff, roofPitchDeg, roofAzDeg, solarElevDeg, solarAzDeg){
+  if (solarElevDeg <= 0) return { spacing: null, profileAngleDeg: null, note: "Sun below horizon at this hour." };
+
+  // Shadow falls opposite the sun (solarAz+180); row-progression (upslope) is roofAz+180.
+  // The +180 on each side cancels, so comparing solarAz directly to roofAz gives the same relative angle.
+  let deltaAz = solarAzDeg - roofAzDeg;
+  deltaAz = ((deltaAz + 180) % 360 + 360) % 360 - 180; // normalize to -180..180
+
+  const elevRad = solarElevDeg * Math.PI / 180;
+  const deltaAzRad = deltaAz * Math.PI / 180;
+
+  const tanProfile = Math.tan(elevRad) / Math.cos(deltaAzRad);
+  const profileAngleRad = Math.atan(tanProfile);
+  const profileAngleDeg = profileAngleRad * 180 / Math.PI;
+
+  if (profileAngleDeg <= 0){
+    return { spacing: null, profileAngleDeg, note: "Sun's effective angle in the row direction is at/below the roof plane — shadow is effectively unbounded at this hour." };
+  }
+
+  const horizontalShadow = h_eff / Math.tan(profileAngleRad);
+  const roofPitchRad = roofPitchDeg * Math.PI / 180;
+  const alongRoofShadow = horizontalShadow / Math.cos(roofPitchRad); // low-slope surface-length correction
+
+  return { spacing: alongRoofShadow, profileAngleDeg, deltaAz };
+}
+
+// ---- 9. Four spacing tiers: Bare Minimum, Tight, Recommended, Production Best ----
+function calculateSpacingTargets(lat, roofPitch, roofAz, castingOrientation, receivingOrientation){
+  const { h_eff, castingGeom, receivingGeom } = calculateEffectiveHeight(castingOrientation, receivingOrientation);
+  const results = {};
+
+  // Bare Minimum — annual production-optimal search
+  const bareMin = calculateBareMinimum(h_eff, castingGeom.footprint, roofPitch, roofAz, lat);
+  results.bareMinimum = { label: "Bare Minimum", roundedInches: bareMin.bareMinInches, rawInches: bareMin.bareMinInches,
+    desc: `~${Math.round(SPACING_CONFIG.bareMinPeakRetainTarget * 100)}% of max achievable annual output` };
+
+  // Tight — fixed ratio of effective height, not location-based
+  const tightInches = Math.ceil(h_eff * SPACING_CONFIG.tightRatio);
+  results.tight = { label: "Tight Layout", roundedInches: tightInches, rawInches: h_eff * SPACING_CONFIG.tightRatio,
+    desc: `${SPACING_CONFIG.tightRatio}x effective module height` };
+
+  // Production Best — winter-solstice window protection (corrected h_eff), effectively shade-free.
+  // Computed BEFORE Recommended, since Recommended is now derived from it (see below).
+  SPACING_CONFIG.windows.forEach(w => {
+    let maxSpacing = 0, worstDetail = null;
+    for (let t = -w.hours; t <= w.hours; t += (1 / 3)){
+      const sun = calculateSolarPosition(lat, t);
+      const shadow = calculateCrossRowShadow(h_eff, roofPitch, roofAz, sun.elevation, sun.azimuth);
+      if (shadow.spacing !== null && shadow.spacing > maxSpacing){ maxSpacing = shadow.spacing; worstDetail = { hour: t, sun, shadow }; }
+    }
+    results[w.key] = { label: w.label, desc: w.desc, note: w.note, isDefault: !!w.isDefault,
+      rawInches: maxSpacing, roundedInches: Math.ceil(maxSpacing), detail: worstDetail };
+  });
+
+  // Recommended — SPACING_CONFIG.recommendedRatio (2/3) of Production Best. Originally this used the
+  // geometric true-peak search directly (findProductionPeak), which validated well for same-orientation
+  // layouts (Landscape->Landscape, Portrait->Portrait) but was confirmed AGAINST REAL AURORA DATA to
+  // under-shoot badly for Portrait->Landscape (only 95.8% of achievable output vs the ~99%+ every other
+  // combo hits at its Recommended spacing). The 2/3 ratio is the average of the three combos that were
+  // directly validated against real production data (0.667, 0.691, 0.625) and reproduces all three
+  // within 1-2" while fixing the fourth. Documented here so this can be refined further as more real
+  // Aurora validation comes in.
+  const recommendedInches = Math.ceil(results.productionBest.roundedInches * SPACING_CONFIG.recommendedRatio);
+  results.recommended = { label: "Recommended", isDefault: true, roundedInches: recommendedInches, rawInches: recommendedInches,
+    desc: `${SPACING_CONFIG.recommendedRatio.toFixed(2)}x Production Best spacing (validated against real Aurora production data)` };
+
+  // Shading disclosure for every tier, using its own final rounded spacing
+  Object.keys(results).forEach(key => {
+    results[key].shading = annualShadingLossFraction(h_eff, roofPitch, roofAz, lat, results[key].roundedInches);
+  });
+
+  return { h_eff, castingGeom, receivingGeom, targets: results };
+}
+
+// ---- 10. Compare an optional current/proposed spacing against the four targets ----
+function evaluateCurrentSpacing(proposedInches, targets){
+  if (!proposedInches || proposedInches <= 0) return null;
+  const bm = targets.bareMinimum.roundedInches, t = targets.tight.roundedInches,
+        r = targets.recommended.roundedInches, p = targets.productionBest.roundedInches;
+  if (proposedInches < bm) return { status: "BELOW MINIMUM", message: `Current spacing is below Venture's Bare Minimum figure (${bm}") — shading losses likely outweigh the extra panel count at this point.` };
+  if (proposedInches < t) return { status: "MEETS BARE MINIMUM", message: `Current spacing meets Venture's Bare Minimum but is below Tight Layout (${t}").` };
+  if (proposedInches < r) return { status: "MEETS TIGHT", message: `Current spacing meets Venture's Tight Layout standard but is below Recommended spacing (${r}").` };
+  if (proposedInches < p) return { status: "MEETS RECOMMENDED", message: `Current spacing meets Venture's Recommended standard (${r}") but is below Production Best (${p}").` };
+  return { status: "MEETS PRODUCTION BEST", message: `Current spacing meets Venture's Production Best standard (${p}").` };
+}
+
+// ---- Render the sidebar panel ----
+function toggleSpacingPanel(){
+  document.getElementById("spacingPanel").classList.toggle("hidden");
+  document.body.classList.toggle("sidebar-hidden");
+}
+
+// Roof pitch and array/roof azimuth are hardcoded here rather than exposed as inputs: pitch barely
+// moves this calculation at all within the flat-roof range these kits are used on (tested earlier:
+// 0° vs 7° pitch changed the result by well under 1%), and the tool assumes a standard due-south
+// layout for azimuth. If a project genuinely needs an off-south or pitched calculation, that's a
+// case for Aurora's full simulation, not this planning-stage estimate.
+const SPACING_ASSUMED_PITCH = 0;
+const SPACING_ASSUMED_AZIMUTH = 180;
+
+function getSpacingInputs(){
+  return {
+    lat: parseFloat(document.getElementById("projLat").value),
+    lon: parseFloat(document.getElementById("projLon").value),
+    roofPitch: SPACING_ASSUMED_PITCH,
+    roofAz: SPACING_ASSUMED_AZIMUTH,
+    casting: document.getElementById("spCasting").value,
+    receiving: document.getElementById("spReceiving").value
+  };
+}
+
+function renderSpacingTool(){
+  const inp = getSpacingInputs();
+  document.getElementById("spRowConfigLabel").textContent = `${inp.casting} \u2192 ${inp.receiving}`;
+  const box = document.getElementById("spCoordsSource");
+  const resultsEl = document.getElementById("spResults");
+
+  if (isNaN(inp.lat) || isNaN(inp.lon)){
+    box.innerHTML = '<div style="background:var(--vh-yellow);border-left:4px solid var(--vh-dark);border-radius:6px;padding:8px 10px;font-weight:600;color:#4B4600;">Enter a project address (left) to see spacing.</div>';
+    resultsEl.innerHTML = '';
+    return;
+  }
+  box.textContent = `Using ${inp.lat.toFixed(5)}, ${inp.lon.toFixed(5)} — calculating, one moment...`;
+
+  // Defer so the "calculating" message actually paints before the (heavier) annual search runs
+  setTimeout(() => {
+    box.textContent = `Using ${inp.lat.toFixed(5)}, ${inp.lon.toFixed(5)}`;
+    const { targets } = calculateSpacingTargets(inp.lat, inp.roofPitch, inp.roofAz, inp.casting, inp.receiving);
+
+    const tierOrder = ["bareMinimum", "tight", "recommended", "productionBest"];
+    const tierClass = { bareMinimum: "bare-min", tight: "tight", recommended: "recommended", productionBest: "production-best" };
+    // Simple, plain-language expectation per tier — deliberately not quoting precise % numbers here.
+    // Our geometric model runs meaningfully more pessimistic than real Aurora simulation results
+    // (verified against actual project data — Aurora accounts for diffuse light and, on systems using
+    // microinverters, per-module independence, both of which our simplified model doesn't capture).
+    const tierExpectation = {
+      bareMinimum: "Noticeable winter shading expected — the most aggressive tier. Real production impact is usually smaller than the raw geometry suggests, especially on microinverter systems, but confirm the actual number in Aurora.",
+      tight: "Some winter shading expected, clearly less than Bare Minimum. Confirm the exact production impact in Aurora.",
+      recommended: "Minimal winter shading — production impact here is typically small. Confirm in Aurora.",
+      productionBest: "Effectively shade-free across the year at this spacing."
+    };
+
+    let html = `<div class="sp-section"><h4>Results</h4>`;
+    tierOrder.forEach(key => {
+      const t = targets[key];
+      html += `
+        <div class="sp-result-card ${tierClass[key]}">
+          <div class="sp-result-title">${t.label}${t.isDefault ? ' ★' : ''}</div>
+          <div class="sp-result-value">${isFinite(t.roundedInches) && t.roundedInches > 0 ? t.roundedInches + '"' : '—'}</div>
+          <div style="font-size:11px;margin-top:4px;">${tierExpectation[key]}</div>
+        </div>`;
+    });
+    html += `<div style="font-size:10.5px;color:var(--gray-text);font-style:italic;margin-top:2px;">Note: this is a design-planning estimate, not a production number. Impact scales with system size — the same spacing choice matters more on a larger array. Aurora's simulation is the source of truth for actual kWh impact.</div>`;
+    html += `</div>`;
+
+    renderSpacingDetails(html, resultsEl, inp, targets);
+  }, 10);
+}
+
+function renderSpacingDetails(html, resultsEl, inp, targets){
+  const g = calculateEffectiveHeight(inp.casting, inp.receiving);
+
+  html += `<details class="sp-details"><summary>Calculation Details (Engineering)</summary><table>
+    <tr><td>Latitude</td><td>${inp.lat.toFixed(5)}</td></tr>
+    <tr><td>Longitude</td><td>${inp.lon.toFixed(5)}</td></tr>
+    <tr><td>Roof Pitch (assumed)</td><td>${inp.roofPitch}° (flat — standard for this racking)</td></tr>
+    <tr><td>Array Azimuth (assumed)</td><td>${inp.roofAz}° (due south)</td></tr>
+    <tr><td>Casting Row</td><td>${inp.casting} (front ${g.castingGeom.frontLegHeight}", rear ${g.castingGeom.rearLegHeight}")</td></tr>
+    <tr><td>Receiving Row</td><td>${inp.receiving} (front ${g.receivingGeom.frontLegHeight}", rear ${g.receivingGeom.rearLegHeight}")</td></tr>
+    <tr><td>Casting High Edge</td><td>${g.castingGeom.highEdgeHeight.toFixed(2)}"</td></tr>
+    <tr><td>Receiving Low Edge</td><td>${g.receivingGeom.lowEdgeHeight.toFixed(2)}"</td></tr>
+    <tr><td>Effective Height (h_eff = casting high \u2212 receiving low)</td><td><b>${g.h_eff.toFixed(2)}"</b></td></tr>
+    ${["bareMinimum","tight","recommended","productionBest"].map(k => {
+      const t = targets[k];
+      return `<tr><td>${t.label} — spacing</td><td>${t.roundedInches}"</td></tr>
+        <tr><td>${t.label} — shading (days/yr, avg hrs/day)</td><td>${t.shading.pctDaysWithSomeShade.toFixed(0)}%, ${t.shading.avgShadedHoursPerDay.toFixed(1)}h</td></tr>`;
+    }).join("")}
+  </table></details>`;
+
+  resultsEl.innerHTML = html;
+}
+
+// ---- Solar Report (print) — simple sun-path summary for SR/Engineering/homeowner ----
+function printSolarReport(){
+  const inp = getSpacingInputs();
+  if (isNaN(inp.lat) || isNaN(inp.lon)){ alert("Enter project coordinates first."); return; }
+  const { targets } = calculateSpacingTargets(inp.lat, inp.roofPitch, inp.roofAz, inp.casting, inp.receiving);
+  const projName = document.getElementById("projName").value || "—";
+  const projAddress = document.getElementById("projAddress").value || "—";
+
+  let sunTableRows = "";
+  for (let h = -3; h <= 3; h++){
+    const sun = calculateSolarPosition(inp.lat, h);
+    const label = h === 0 ? "Solar Noon" : (h < 0 ? `${Math.abs(h)}h before solar noon` : `${h}h after solar noon`);
+    sunTableRows += `<tr><td>${label}</td><td>${sun.elevation > 0 ? sun.elevation.toFixed(1) + '°' : 'Below horizon'}</td><td>${sun.azimuth.toFixed(1)}°</td></tr>`;
+  }
+
+  const tierExpectationPrint = {
+    bareMinimum: "Noticeable winter shading expected — confirm exact impact in Aurora",
+    tight: "Some winter shading expected, less than Bare Minimum — confirm in Aurora",
+    recommended: "Minimal winter shading — confirm in Aurora",
+    productionBest: "Effectively shade-free"
+  };
+  let targetRows = "";
+  ["bareMinimum","tight","recommended","productionBest"].forEach(k => {
+    const t = targets[k];
+    targetRows += `<tr><td>${t.label}${t.isDefault ? " (Recommended)" : ""}</td><td>${t.desc}</td><td>${t.roundedInches}"</td><td>${tierExpectationPrint[k]}</td></tr>`;
+  });
+
+  document.getElementById("printArea").innerHTML = `
+    <h1 class="print-title">Venture Home — Winter Solar Position &amp; Inter-Row Spacing Report</h1>
+    <p class="print-sub">Generated ${new Date().toLocaleDateString()} — Design date: December 21 (winter solstice)</p>
+    <div class="print-project-grid">
+      <div><b>Project</b>${projName}</div>
+      <div><b>Address</b>${projAddress}</div>
+      <div><b>Latitude</b>${inp.lat.toFixed(5)}°</div>
+      <div><b>Longitude</b>${inp.lon.toFixed(5)}°</div>
+      <div><b>Row Configuration</b>${inp.casting} \u2192 ${inp.receiving}</div>
+    </div>
+    <h2 style="color:var(--vh-dark);font-size:14px;">Winter Solstice Sun Position (Solar Time)</h2>
+    <table class="report">
+      <thead><tr><th>Time</th><th>Solar Elevation</th><th>Solar Azimuth</th></tr></thead>
+      <tbody>${sunTableRows}</tbody>
+    </table>
+    <h2 style="color:var(--vh-dark);font-size:14px;">Inter-Row Spacing Options — ${inp.casting} \u2192 ${inp.receiving}</h2>
+    <table class="report">
+      <thead><tr><th>Design Option</th><th>Basis</th><th>Spacing</th><th>Shading Disclosure</th></tr></thead>
+      <tbody>${targetRows}</tbody>
+    </table>
+    <p class="footnote">Measurement definition: module edge-to-edge inter-row spacing — from the high/back edge of the up-sun (casting) row to the low/front edge of the next (receiving) row, along the roof plane. Height differential uses the casting row's high edge relative to the RECEIVING row's own low edge (not the roof surface), since every row sits elevated on its own legs. This tool's shading estimate is a simplified geometric model (not real weather data) and has been checked against real Aurora simulation results — it runs more pessimistic than reality, particularly at tighter spacing, since it doesn't account for diffuse light or per-module microinverter independence. Use it for relative comparison between spacing options; Aurora's simulation is the source of truth for actual production impact.</p>
+  `;
+  window.print();
+}
+
+
 // init
 addArray();
 addArray();
+renderSpacingTool();
 document.querySelectorAll('input[name="financier"]').forEach(el => el.addEventListener("change", render));
 </script>
 </body>
